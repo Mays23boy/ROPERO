@@ -182,6 +182,10 @@ fieldset{border:1px solid var(--line);border-radius:16px;padding:14px 16px;margi
  <div class="two"><label>Categoría <select id="fc"></select></label><label>Estilo <select id="fe"><option value="deportivo">Deportivo</option><option value="casual">Casual</option><option value="smart">Semi-formal</option><option value="formal">Formal</option></select></label></div>
  <div class="two"><label>Color principal <span class="colrow"><input type="color" id="fcol" value="#888888"><span id="fcn" class="small"></span></span></label>
  <label>Clima <select id="fw"><option value="todo">Todo el año</option><option value="calor">Calor</option><option value="frio">Frío</option></select></label></div>
+ <div class="two"><div style="display:grid;gap:4px"><span style="font-weight:700;font-size:14px">Color de detalles</span><span class="colrow"><input type="checkbox" id="fdOn" aria-label="Tiene detalles de otro color" style="width:26px;height:26px;accent-color:var(--acc)"><input type="color" id="fdet" value="#111111" aria-label="Color de los detalles"><span id="fdn" class="small">Sin detalles</span></span></div>
+ <label>Estampado <select id="fp"><option value="liso">Liso</option><option value="rayas">Rayas</option><option value="cuadros">Cuadros</option><option value="floral">Floral</option><option value="animal">Animal print</option><option value="lunares">Lunares</option><option value="otro">Otro estampado</option></select></label></div>
+ <div id="fsug" class="small"></div>
+ <label>Detalles / notas (opcional) <input type="text" id="fnote" maxlength="120" placeholder="Ej. suela y cordones negros"></label>
  <div class="acts"><button type="button" class="btn" id="del">Eliminar</button><span style="display:flex;gap:8px"><button type="button" class="btn" id="cancel">Cancelar</button><button class="btn p">Guardar</button></span></div>
 </form></div>
 
@@ -222,6 +226,7 @@ const SEAS={
  Otoño:{d:'Subtono cálido y profundidad media o alta. Te favorecen colores tierra, intensos y apagados.',metal:'Oro, bronce y cobre',best:[['terracota','#C8553D'],['mostaza','#D4A017'],['verde oliva','#6B7A2E'],['óxido','#A0522D'],['verde bosque','#2F5233'],['petróleo','#1F5E63'],['burdeos','#7B2D26'],['naranja quemado','#CC5803']],neut:[['camel','#C19A6B'],['chocolate','#5C3A21'],['crema','#F3E5C8'],['caqui','#A89F68']],avoid:[['rosa chicle','#FF69B4'],['negro','#111111'],['azul eléctrico','#0066FF'],['gris frío','#8D99AE']],tips:['Los tonos tierra cerca del rostro te iluminan.','Cambia el negro por chocolate u oliva oscuro.']},
  Invierno:{d:'Subtono frío y alto contraste. Te favorecen colores puros, intensos y fríos, y el blanco y negro.',metal:'Plata y platino',best:[['rojo','#C8102E'],['azul rey','#1F3FBF'],['esmeralda','#009B77'],['fucsia','#D6247A'],['morado','#5B2A86'],['azul hielo','#CDE7F5'],['rosa hielo','#F6D3E1'],['turquesa intenso','#00868B']],neut:[['negro','#111111'],['blanco','#FFFFFF'],['gris carbón','#36393F'],['azul marino','#0B1F4B']],avoid:[['naranja','#FF7A00'],['mostaza','#D4A017'],['camel','#C19A6B'],['beige','#D8C3A5']],tips:['Juega con el contraste: blanco con negro o un color joya.','Evita los tonos tierra apagados cerca del rostro.']}};
 const NAMES=[['blanco','#F7F7F5'],['negro','#151515'],['gris','#8A8A8A'],['gris claro','#C8C8C8'],['beige','#D8C3A5'],['camel','#C19A6B'],['café','#5C3A21'],['azul marino','#1F2A44'],['mezclilla','#3E5C82'],['celeste','#9EC5E8'],['azul','#1F5FBF'],['rojo','#C8102E'],['rosa','#E8A1B0'],['fucsia','#D6247A'],['morado','#5B2A86'],['lavanda','#B9A7D6'],['verde','#2E8B57'],['oliva','#6B7A2E'],['menta','#A8DCC7'],['amarillo','#FFD166'],['mostaza','#D4A017'],['naranja','#F07F2D'],['terracota','#C8553D'],['coral','#FF7F50'],['burdeos','#6D213C'],['crema','#F3E5C8'],['turquesa','#2EC4B6']];
+const PATL={liso:'Liso',rayas:'Rayas',cuadros:'Cuadros',floral:'Floral',animal:'Animal print',lunares:'Lunares',otro:'Otro estampado'};
 const SKINS=['#F6E1D3','#EECBB2','#E0AC8A','#C68E6A','#A66E4E','#8A5236','#6A3B24','#45261A'];
 const Q={venas:[['v','Verdosas','w'],['a','Azules / moradas','c'],['m','Ambas','n']],metal:[['o','Oro','w'],['p','Plata','c'],['b','Ambos','n']],sol:[['b','Me bronceo fácil','w'],['q','Me quemo / enrojezco','c'],['x','Ambas','n']],
  pelo:[['rc','Rubio claro',0],['ro','Rubio oscuro',1],['pr','Pelirrojo',1],['cc','Castaño claro',2],['co','Castaño oscuro',3],['ne','Negro',4],['ca','Canoso / plateado',1]],ojos:[['az','Azules / grises'],['ve','Verdes / avellana'],['cc','Café claro'],['co','Café oscuro / negro']],genero:[['mujer','Mujer'],['hombre','Hombre'],['ambos','Ambos']]};
@@ -261,6 +266,9 @@ function score(it){const main=it.filter(i=>i.cat!=='acc'),why=[];let pc=0,n=0,sa
   if(na||nb)v=na&&nb?1.3:1.5;else{const d=hd(x,y),vivid=hsl(x).s>.6&&hsl(y).s>.6;v=d<25?1.4:d<50?(vivid?.4:1):d>150?1.1:d>100?.3:-.7;if(v<.5)clash=true}
   if(Math.abs(hsl(x).l-hsl(y).l)>.25)v+=.2;pc+=v;n++}
  pc=n?pc/n:1;if(clash){pc-=.6;why.push('Colores que chocan')}
+ if(main.some(a=>a.det&&main.some(b=>b!==a&&dist(a.det,b.color)<70))){pc+=.35;why.push('Repite el color de los detalles')}
+ if(main.some(a=>a.det&&!neutral(a.det)&&main.some(b=>b!==a&&!neutral(b.color)&&hd(a.det,b.color)>50&&hd(a.det,b.color)<150))){pc-=.3}
+ if(main.filter(i=>i.pat&&i.pat!=='liso').length>=2){pc-=.7;why.push('Dos estampados compiten')}
  if(sat===0)why.push('Base neutra');else if(sat===1)why.push('Un color protagonista');else if(sat>2){pc-=.9;why.push('Mucho color')}
  if(n&&pc>=1.3&&sat>=2)why.push(main.some((x,i)=>main.slice(i+1).some(y=>!neutral(x.color)&&!neutral(y.color)&&hd(x.color,y.color)>150))?'Complementarios':'Colores análogos');
  const idx=main.map(i=>STY.indexOf(i.estilo));let st=0;if(Math.max(...idx)-Math.min(...idx)>1){st=-1.4;why.push('Estilos dispares')}
@@ -283,20 +291,20 @@ function pick(){const all=combos(pool()).map((o,i)=>({...o,k:o.s+(seed?rng(i)*1.
 /* ---- pintar ---- */
 const PATH={top:'<path d="M30 18 42 12Q50 21 58 12L70 18 88 34 78 46 70 40V88H30V40L22 46 12 34Z"/>',bottom:'<path d="M30 10H70L75 90H56L50 38 44 90H25Z"/>',dress:'<path d="M40 8H60V22L66 38 82 90H18L34 38 40 22Z"/>',
  outer:'<path d="M32 12 44 10 50 26 56 10 68 12 86 26 82 72 72 70V92H28V70L18 72 14 26Z"/><path d="M50 26V92" fill="none"/>',shoes:'<path d="M12 64V40H30Q36 55 54 58L80 63Q92 67 88 78H12Z"/>',acc:'<path d="M36 40Q36 18 50 18 64 18 64 40" fill="none" stroke-width="5"/><path d="M22 40H78L84 86H16Z"/>'};
-const sil=(cat,c)=>`<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="${esc(c)}" stroke="#00000055" stroke-width="2" stroke-linejoin="round">${PATH[cat]||PATH.top}</g></svg>`;
+const sil=(cat,c,d)=>`<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="${esc(c)}" stroke="${d?esc(d):'#00000055'}" stroke-width="${d?6:2}" stroke-linejoin="round">${PATH[cat]||PATH.top}</g></svg>`;
 const okSrc=s=>typeof s==='string'&&s.startsWith('data:image/');
-const pic=i=>okSrc(i.img)?`<img src="${esc(i.img)}" alt="">`:sil(i.cat,i.color);
+const pic=i=>okSrc(i.img)?`<img src="${esc(i.img)}" alt="">`:sil(i.cat,i.color,i.det);
 function renderCloset(){
  $('#sampleNote').innerHTML=S.items.some(i=>i.sample)?`<div class="note"><span>Estas son <b>prendas de ejemplo</b> para que veas cómo funciona. Sube las tuyas y quítalas cuando quieras.</span><button class="btn" id="rmS">Quitar ejemplos</button></div>`:'';
  $('#catChips').innerHTML=[['all','Todas'],...Object.entries(CATS)].map(([k,v])=>`<button class="chip" data-c="${k}" aria-pressed="${filt===k}">${v} <span class="muted">${k==='all'?S.items.length:S.items.filter(i=>i.cat===k).length}</span></button>`).join('');
- const q=$('#q').value.trim().toLowerCase(),list=S.items.filter(i=>(filt==='all'||i.cat===filt)&&(!q||i.nombre.toLowerCase().includes(q)||cname(i.color).includes(q)));
+ const q=$('#q').value.trim().toLowerCase(),list=S.items.filter(i=>(filt==='all'||i.cat===filt)&&(!q||i.nombre.toLowerCase().includes(q)||cname(i.color).includes(q)||(i.det&&cname(i.det).includes(q))||(i.nota||'').toLowerCase().includes(q)));
  $('#closet').innerHTML=`<button class="g add" id="addB">+ Subir prenda</button>`+list.map(i=>{const f=season()?palFit(i.color):null;
-  return`<button class="g" data-id="${esc(i.id)}"><div class="ph">${pic(i)}</div><div class="tx"><b>${esc(i.nombre)}</b><span class="small muted"><i class="dot" style="background:${esc(i.color)}"></i>${esc(cname(i.color))} · ${STYL[i.estilo]||''}</span>${f==null?'':f>=.5?'<div class="fit y">En tu paleta</div>':f<0?'<div class="fit n">Mejor lejos del rostro</div>':''}</div></button>`}).join('')}
+  return`<button class="g" data-id="${esc(i.id)}"><div class="ph">${pic(i)}</div><div class="tx"><b>${esc(i.nombre)}</b><span class="small muted"><i class="dot" style="background:${esc(i.color)}"></i>${esc(cname(i.color))}${i.det?` con <i class="dot" style="background:${esc(i.det)}"></i>${esc(cname(i.det))}`:''} · ${STYL[i.estilo]||''}${i.pat&&i.pat!=='liso'?' · '+PATL[i.pat]:''}</span>${i.nota?`<span class="small muted" style="display:block">${esc(i.nota)}</span>`:''}${f==null?'':f>=.5?'<div class="fit y">En tu paleta</div>':f<0?'<div class="fit n">Mejor lejos del rostro</div>':''}</div></button>`}).join('')}
 const okey=it=>it.map(i=>i.id).sort().join('|');
 function ocard(o){const k=okey(o.it),fav=S.favs.includes(k);
  return`<article class="o"><div class="hd"><span class="sc">${o.s.toFixed(1)}<small> / 10 armonía</small></span><button class="heart" data-f="${esc(k)}" aria-pressed="${fav}" aria-label="Guardar en favoritos">♥</button></div>
  <div class="pcs">${o.it.map(i=>`<div class="pc" title="${esc(i.nombre)}">${pic(i)}</div>`).join('')}</div>
- <div class="strip">${o.it.map(i=>`<i style="background:${esc(i.color)}"></i>`).join('')}</div>
+ <div class="strip">${o.it.map(i=>`<i style="background:${i.det?`linear-gradient(90deg,${esc(i.color)} 70%,${esc(i.det)} 70%)`:esc(i.color)}"></i>`).join('')}</div>
  <div class="names">${o.it.map(i=>esc(i.nombre)).join(' · ')}</div><div class="why">${o.why.map(w=>`<span>${esc(w)}</span>`).join('')}</div></article>`}
 function renderOutfits(){const p=pool(),has=c=>p.some(i=>i.cat===c),r=pick();let m='';
  if(!r.length)m=`<div class="note">No hay suficientes prendas para esta ocasión y clima. Necesitas al menos una parte superior y una inferior (o un vestido). Revisa <a href="#compras">Sugerencias de compra</a>.</div>`;
@@ -379,28 +387,30 @@ async function boot(){try{let v=await idb('readonly',st=>st.get('estado'));if(!v
 $('#exp').onclick=()=>{const b=new Blob([JSON.stringify(S)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);
  a.download='mi-armario-'+new Date().toLocaleDateString('sv')+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);$('#bmsg').textContent='Copia descargada.'};
 $('#imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const v=JSON.parse(await f.text());if(!v||!Array.isArray(v.items))throw 0;
- v.items=v.items.filter(i=>i&&typeof i.id==='string'&&CATS[i.cat]).map(i=>({...i,color:/^#[0-9a-f]{6}$/i.test(i.color)?i.color:'#888888',img:typeof i.img==='string'&&i.img.startsWith('data:image/')?i.img:null}));
+ v.items=v.items.filter(i=>i&&typeof i.id==='string'&&CATS[i.cat]).map(i=>({...i,color:/^#[0-9a-f]{6}$/i.test(i.color)?i.color:'#888888',det:/^#[0-9a-f]{6}$/i.test(i.det)?i.det:null,pat:PATL[i.pat]?i.pat:'liso',nota:typeof i.nota==='string'?i.nota.slice(0,120):'',img:typeof i.img==='string'&&i.img.startsWith('data:image/')?i.img:null}));
  merge(v);save();renderAll();$('#bmsg').textContent='Copia restaurada: '+v.items.length+' prendas.'}catch{$('#bmsg').textContent='Ese archivo no es una copia válida de Mi Armario.'}e.target.value=''};
 
 /* ---- prenda: diálogo ---- */
 $('#fc').innerHTML=Object.entries(CATS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
 function openDlg(it){editing=it;pendImg=it?.img||null;$('#dlgT').textContent=it?'Editar prenda':'Nueva prenda';$('#fn').value=it?.nombre||'';$('#fc').value=it?.cat||'top';
- $('#fe').value=it?.estilo||'casual';$('#fcol').value=(it?.color||'#888888').toLowerCase();$('#fw').value=it?.clima||'todo';$('#file').value='';$('#fmsg').textContent='';$('#del').hidden=!it;prev();$('#dlg').classList.add('on');if(matchMedia('(min-width:701px)').matches)$('#fn').focus()}
-function prev(){$('#prev').innerHTML=okSrc(pendImg)?`<img src="${esc(pendImg)}" alt="">`:sil($('#fc').value,$('#fcol').value);$('#fcn').textContent=cname($('#fcol').value)}
+ $('#fe').value=it?.estilo||'casual';$('#fcol').value=(it?.color||'#888888').toLowerCase();$('#fw').value=it?.clima||'todo';$('#fdOn').checked=!!it?.det;$('#fdet').value=(it?.det||'#111111').toLowerCase();$('#fp').value=it?.pat||'liso';$('#fnote').value=it?.nota||'';$('#fsug').innerHTML='';$('#file').value='';$('#fmsg').textContent='';$('#del').hidden=!it;prev();$('#dlg').classList.add('on');if(matchMedia('(min-width:701px)').matches)$('#fn').focus()}
+function prev(){$('#prev').innerHTML=okSrc(pendImg)?`<img src="${esc(pendImg)}" alt="">`:sil($('#fc').value,$('#fcol').value,$('#fdOn').checked?$('#fdet').value:null);$('#fcn').textContent=cname($('#fcol').value);$('#fdet').style.opacity=$('#fdOn').checked?1:.45;$('#fdn').textContent=$('#fdOn').checked?cname($('#fdet').value):'Sin detalles'}
 const close=()=>{$('#dlg').classList.remove('on');editing=null};
 function load(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);ok(im)};im.onerror=no;im.src=u})}
 function domColor(cv){const x=cv.getContext('2d'),w=cv.width,h=cv.height,d=x.getImageData(w*.25|0,h*.2|0,w*.5|0,h*.6|0).data,b={};
  for(let i=0;i<d.length;i+=4){const k=(d[i]>>4)+'-'+(d[i+1]>>4)+'-'+(d[i+2]>>4);(b[k]=b[k]||[0,0,0,0]);b[k][0]+=d[i];b[k][1]+=d[i+1];b[k][2]+=d[i+2];b[k][3]++}
- const t=Object.values(b).sort((p,q)=>q[3]-p[3]);return hex(t[0].slice(0,3).map(v=>v/t[0][3]))}
+ const t=Object.values(b).sort((p,q)=>q[3]-p[3]),tot=t.reduce((a,v)=>a+v[3],0),av=v=>hex(v.slice(0,3).map(x=>x/v[3])),m=av(t[0]),sc=t.find(v=>v!==t[0]&&v[3]>tot*.05&&dist(av(v),m)>140);return[m,sc?av(sc):null]}
 $('#file').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('#fmsg').textContent='Procesando…';try{const im=await load(f),m=480,r=Math.min(1,m/Math.max(im.width,im.height)),cv=document.createElement('canvas');
- cv.width=im.width*r|0;cv.height=im.height*r|0;cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);$('#fcol').value=domColor(cv).toLowerCase();
- pendImg=cv.toDataURL('image/jpeg',.8);$('#fmsg').textContent='Color detectado: '+cname($('#fcol').value)+'. Ajústalo si hace falta.';prev()}catch{$('#fmsg').textContent='No pude leer esa imagen.'}};
+ cv.width=im.width*r|0;cv.height=im.height*r|0;cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);const[dm,ds]=domColor(cv);$('#fcol').value=dm.toLowerCase();
+ pendImg=cv.toDataURL('image/jpeg',.8);$('#fmsg').textContent='Color detectado: '+cname($('#fcol').value)+'. Ajústalo si hace falta.';
+ $('#fsug').innerHTML=ds&&!$('#fdOn').checked?`<span>También vi <i class="dot" style="background:${ds}"></i>${cname(ds)} en la foto. </span><button type="button" class="chip" id="useDet" data-hex="${ds}">Usarlo como color de detalles</button>`:'';prev()}catch{$('#fmsg').textContent='No pude leer esa imagen.'}};
 $('#f').onsubmit=async e=>{e.preventDefault();let img=pendImg;
- const v={nombre:$('#fn').value.trim()||'Prenda',cat:$('#fc').value,estilo:$('#fe').value,color:$('#fcol').value.toUpperCase(),clima:$('#fw').value,img};
+ const v={nombre:$('#fn').value.trim()||'Prenda',cat:$('#fc').value,estilo:$('#fe').value,color:$('#fcol').value.toUpperCase(),clima:$('#fw').value,img,det:$('#fdOn').checked?$('#fdet').value.toUpperCase():null,pat:$('#fp').value,nota:$('#fnote').value.trim().slice(0,120)};
  if(editing)Object.assign(editing,v,{sample:false});else S.items.unshift({id:'i'+Date.now().toString(36),...v});close();save();renderAll()};
 $('#del').onclick=()=>{if(!editing)return;const id=editing.id;S.items=S.items.filter(i=>i.id!==id);S.favs=S.favs.filter(k=>!k.split('|').includes(id));close();save();renderAll()};
 $('#cancel').onclick=close;$('#fab').onclick=()=>openDlg(null);$('#dlg').onclick=e=>{if(e.target.id==='dlg')close()};document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
-$('#fc').onchange=prev;$('#fcol').oninput=prev;
+$('#fc').onchange=prev;$('#fcol').oninput=prev;$('#fdOn').onchange=prev;$('#fdet').oninput=()=>{$('#fdOn').checked=true;prev()};
+$('#fsug').onclick=e=>{const b=e.target.closest('#useDet');if(!b)return;$('#fdOn').checked=true;$('#fdet').value=b.dataset.hex.toLowerCase();$('#fsug').innerHTML='';prev()};
 
 /* ---- eventos ---- */
 $('#closet').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='addB')openDlg(null);else openDlg(S.items.find(i=>i.id===b.dataset.id))};
